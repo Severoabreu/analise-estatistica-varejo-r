@@ -1,0 +1,28 @@
+# Arquivos de sessão e histórico do R
+.Rhistory
+.RData
+.RDataTmp
+.Ruserdata
+
+# Configurações locais e cache do RStudio
+.Rproj.user/
+*.Rproj
+
+# Arquivos gerados pelo R Markdown / Knitr / LaTeX (caso gere o PDF por código)
+*_cache/
+*_files/
+*.log
+*.aux
+*.toc
+*.out
+*.synctex.gz
+*.fls
+*.fdb_latexmk
+
+# Arquivos temporários do Sistema Operacional (Windows / macOS)
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# Editores (VS Code, caso edite por lá)
+.vscode/
