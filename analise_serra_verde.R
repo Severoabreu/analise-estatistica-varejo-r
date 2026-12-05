@@ -125,13 +125,108 @@ print(comparacao_e1, row.names = FALSE)
 # ==============================================================================
 # ETAPA 2 - Tempo de espera na fila do caixa (Centro vs. Heliópolis)
 # ==============================================================================
-# (a) Medidas descritivas e diagramas de caixa (salvar em graficos/)
+cat("\n==================== ETAPA 2: TEMPO DE ESPERA NA FILA ====================\n")
 
+# ------------------------------------------------------------------------------
+# (a) Medidas descritivas e diagramas de caixa (boxplots)
+# ------------------------------------------------------------------------------
+n1_e2 <- length(tempo_centro)
+n2_e2 <- length(tempo_heliopolis)
+
+resumo_etapa2 <- data.frame(
+  Loja = c("Centro", "Heliópolis"),
+  n = c(n1_e2, n2_e2),
+  Media = c(mean(tempo_centro), mean(tempo_heliopolis)),
+  Mediana = c(median(tempo_centro), median(tempo_heliopolis)),
+  Desvio_Padrao = c(sd(tempo_centro), sd(tempo_heliopolis)),
+  Variancia = c(var(tempo_centro), var(tempo_heliopolis)),
+  Minimo = c(min(tempo_centro), min(tempo_heliopolis)),
+  Q1 = c(quantile(tempo_centro, 0.25), quantile(tempo_heliopolis, 0.25)),
+  Q3 = c(quantile(tempo_centro, 0.75), quantile(tempo_heliopolis, 0.75)),
+  Maximo = c(max(tempo_centro), max(tempo_heliopolis)),
+  IIQ = c(IQR(tempo_centro), IQR(tempo_heliopolis))
+)
+cat("\n--- Etapa 2(a): Medidas Descritivas ---\n")
+print(resumo_etapa2, row.names = FALSE)
+
+# Construção e salvamento dos diagramas de caixa (boxplots)
+png(filename = "graficos/etapa2_boxplot_fila.png", width = 800, height = 550, res = 120)
+boxplot(
+  tempo_centro, tempo_heliopolis,
+  names = c("Centro (n = 15)", "Heliópolis (n = 16)"),
+  main = "Tempo de Espera na Fila do Caixa por Loja",
+  ylab = "Tempo de espera (minutos)",
+  xlab = "Unidade - Rede Serra Verde",
+  col = c("#4C9BE8", "#E8834C"),
+  border = "#2C3E50",
+  las = 1
+)
+grid(nx = NA, ny = NULL, col = "lightgray", lty = "dotted")
+dev.off()
+cat("Gráfico salvo em: graficos/etapa2_boxplot_fila.png\n")
+
+# ------------------------------------------------------------------------------
 # (b) Teste F para igualdade das variâncias populacionais
+# H0: sigma_1^2 = sigma_2^2  (sigma_1^2 / sigma_2^2 = 1)
+# H1: sigma_1^2 != sigma_2^2 (sigma_1^2 / sigma_2^2 != 1) [bilateral]
+# ------------------------------------------------------------------------------
+teste_f_e2 <- var.test(
+  x = tempo_centro,
+  y = tempo_heliopolis,
+  alternative = "two.sided",
+  conf.level = 1 - alpha
+)
+f_crit_inf_e2 <- qf(alpha / 2, df1 = n1_e2 - 1, df2 = n2_e2 - 1)
+f_crit_sup_e2 <- qf(1 - alpha / 2, df1 = n1_e2 - 1, df2 = n2_e2 - 1)
 
-# (c) Teste t bilateral (Welch) com base no resultado do item (b)
+cat("\n--- Etapa 2(b): Teste F para igualdade de variâncias ---\n")
+print(teste_f_e2)
+cat(sprintf(
+  "Valores críticos (F_inf, F_sup) com gl1 = %d e gl2 = %d (alpha = %.2f): [%.4f ; %.4f]\n",
+  n1_e2 - 1, n2_e2 - 1, alpha, f_crit_inf_e2, f_crit_sup_e2
+))
 
-# (d) Graus de liberdade (fórmula de Welch) e comparação de valores críticos (nu exato vs. floor(nu))
+# ------------------------------------------------------------------------------
+# (c) Teste t de Welch (variâncias heterogêneas)
+# Como o teste F rejeita H0, aplica-se o teste t de Welch (var.equal = FALSE).
+# H0: mu_Centro = mu_Heliopolis
+# H1: mu_Centro != mu_Heliopolis [bilateral]
+# ------------------------------------------------------------------------------
+teste_t_e2 <- t.test(
+  x = tempo_centro,
+  y = tempo_heliopolis,
+  alternative = "two.sided",
+  var.equal = FALSE,
+  conf.level = 1 - alpha
+)
+nu_r_e2 <- unname(teste_t_e2$parameter)
+t_crit_exato_e2 <- qt(1 - alpha / 2, df = nu_r_e2)
+
+cat("\n--- Etapa 2(c): Teste t de Welch (bilateral) ---\n")
+print(teste_t_e2)
+cat(sprintf(
+  "Valor crítico bilateral (+/- t_crit, nu = %.4f, alpha = %.2f): +/- %.4f\n",
+  nu_r_e2, alpha, t_crit_exato_e2
+))
+
+# ------------------------------------------------------------------------------
+# (d) Fórmula dos graus de liberdade de Welch (nu) e comparação de valores críticos
+# ------------------------------------------------------------------------------
+s1_sq_e2 <- var(tempo_centro)
+s2_sq_e2 <- var(tempo_heliopolis)
+
+nu_formula_e2 <- ((s1_sq_e2 / n1_e2) + (s2_sq_e2 / n2_e2))^2 / (
+  ((s1_sq_e2 / n1_e2)^2 / (n1_e2 - 1)) + ((s2_sq_e2 / n2_e2)^2 / (n2_e2 - 1))
+)
+nu_inteiro_e2 <- floor(nu_formula_e2)
+t_crit_inteiro_e2 <- qt(1 - alpha / 2, df = nu_inteiro_e2)
+
+cat("\n--- Etapa 2(d): Graus de Liberdade de Welch (nu exato vs. parte inteira) ---\n")
+cat(sprintf("nu calculado pela fórmula de Welch: %.4f (R informou: %.4f)\n", nu_formula_e2, nu_r_e2))
+cat(sprintf("Parte inteira floor(nu): %d\n", nu_inteiro_e2))
+cat(sprintf("Valor crítico com nu exato (%.4f):   +/- %.4f\n", nu_formula_e2, t_crit_exato_e2))
+cat(sprintf("Valor crítico com floor(nu) (%d):     +/- %.4f\n", nu_inteiro_e2, t_crit_inteiro_e2))
+cat(sprintf("Diferença absoluta nos valores críticos: %.4f\n", abs(t_crit_inteiro_e2 - t_crit_exato_e2)))
 
 
 # ==============================================================================
