@@ -232,11 +232,58 @@ cat(sprintf("Diferença absoluta nos valores críticos: %.4f\n", abs(t_crit_inte
 # ==============================================================================
 # ETAPA 3 - Preços da cesta básica (amostras pareadas)
 # ==============================================================================
-# (a) Justificativa do pareamento (no relatório/comentários)
+cat("\n==================== ETAPA 3: PREÇOS DA CESTA BÁSICA ====================\n")
 
+# ------------------------------------------------------------------------------
+# (a) Justificativa do pareamento:
+# As amostras são pareadas (dependentes) porque cada observação na loja Centro
+# está diretamente ligada à observação do MESMO produto (mesma especificação/peso)
+# cotado na MESMA data na loja Heliópolis. A fonte do pareamento é o próprio
+# produto da cesta básica cotado simultaneamente nas duas unidades, eliminando a
+# enorme variação natural de preço entre itens diferentes (ex.: sal vs. arroz 5 kg).
+# ------------------------------------------------------------------------------
+
+# ------------------------------------------------------------------------------
 # (b) Diferenças d_i = x_Centro,i - x_Heliopolis,i, média d_barra e desvio padrão s_D
+# ------------------------------------------------------------------------------
+d_e3 <- preco_centro - preco_heliopolis
+n_e3 <- length(d_e3)
+d_barra_e3 <- mean(d_e3)
+s_d_e3 <- sd(d_e3)
 
+tabela_e3 <- data.frame(
+  Produto = cesta_basica$produto,
+  Centro = preco_centro,
+  Heliopolis = preco_heliopolis,
+  Diferenca_di = d_e3
+)
+cat("\n--- Etapa 3(b): Tabela de Diferenças (d_i = Centro - Heliópolis) ---\n")
+print(tabela_e3, row.names = FALSE)
+cat(sprintf("\nNúmero de pares (n): %d\n", n_e3))
+cat(sprintf("Média das diferenças (d_barra): R$ %.4f\n", d_barra_e3))
+cat(sprintf("Desvio padrão das diferenças (s_D): R$ %.4f\n", s_d_e3))
+
+# ------------------------------------------------------------------------------
 # (c) Teste t para amostras pareadas (bilateral)
+# H0: mu_D = 0  (não há diferença entre os preços médios das duas lojas)
+# H1: mu_D != 0 (há diferença entre os preços médios das duas lojas)
+# ------------------------------------------------------------------------------
+teste_t_e3 <- t.test(
+  x = preco_centro,
+  y = preco_heliopolis,
+  paired = TRUE,
+  alternative = "two.sided",
+  conf.level = 1 - alpha
+)
+gl_e3 <- n_e3 - 1
+t_crit_e3 <- qt(1 - alpha / 2, df = gl_e3)
+
+cat("\n--- Etapa 3(c): Teste t para amostras pareadas ---\n")
+print(teste_t_e3)
+cat(sprintf(
+  "Valor crítico bilateral (+/- t_crit, gl = %d, alpha = %.2f): +/- %.4f\n",
+  gl_e3, alpha, t_crit_e3
+))
 
 
 # ==============================================================================
