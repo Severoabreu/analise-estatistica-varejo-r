@@ -33,9 +33,27 @@ Todas as análises adotam o nível de significância padrão de **$\alpha = 0,05
 ## 📁 Organização do Repositório
 
 ```text
-├── dados_estudo_caso.R       # Base de dados estruturada das 5 etapas
-├── analise_serra_verde.R     # Script principal comentado com todos os testes e gráficos
-├── graficos/                 # Boxplots, diagramas de dispersão e análise de resíduos
-├── relatorio_final.pdf       # Relatório completo com saídas do R e conclusões gerenciais
-├── .gitignore                # Arquivos temporários do R/RStudio ignorados
-└── README.md                 # Documentação do projeto
+├── Docs/
+│   └── estudo_caso_R (1).pdf         # Enunciado oficial do estudo de caso
+├── graficos/
+│   └── etapa2_boxplot_fila.png       # Boxplots do tempo de espera na fila (Etapa 2)
+├── dados_estudo_caso.R               # Base de dados estruturada das 5 etapas
+├── analise_serra_verde.R             # Script principal comentado com os testes e gráficos
+├── .gitignore                        # Arquivos temporários do R/RStudio/VS Code ignorados
+└── README.md                         # Documentação do projeto
+```
+
+> Os gráficos da Etapa 5 (`etapa5_dispersao_frango.png` e `etapa5_residuos.png`) e o `relatorio_final.pdf` serão adicionados conforme a conclusão das etapas restantes.
+
+---
+
+## ⚙️ Como Executar
+
+1. Instale o **R** (https://cran.r-project.org/) e o pacote obrigatório `BSDA`:
+   ```r
+   install.packages("BSDA")
+   ```
+2. Execute o script principal a partir da raiz do repositório:
+   ```bash
+   Rscript analise_serra_verde.R
+   ```
