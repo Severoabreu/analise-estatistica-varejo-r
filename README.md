@@ -41,11 +41,10 @@ Todas as análises adotam o nível de significância padrão de **$\alpha = 0,05
 │   └── etapa5_residuos.png           # Resíduos vs. valores ajustados (Etapa 5)
 ├── dados_estudo_caso.R               # Base de dados estruturada das 5 etapas
 ├── analise_serra_verde.R             # Script principal comentado com os testes e gráficos
+├── relatorio_final.pdf               # Relatório completo com saídas do R, gráficos e conclusões
 ├── .gitignore                        # Arquivos temporários do R/RStudio/VS Code ignorados
 └── README.md                         # Documentação do projeto
 ```
-
-> O `relatorio_final.pdf` será adicionado ao final do estudo.
 
 ---
 
