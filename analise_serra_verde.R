@@ -390,18 +390,227 @@ if (z_obs_e4 > z_crit_e4) {
 # ==============================================================================
 # ETAPA 5 - Preço promocional do frango e quantidade vendida
 # ==============================================================================
-# (a) Diagrama de dispersão (salvar em graficos/)
+cat("\n==================== ETAPA 5: PREÇO DO FRANGO VS. QUANTIDADE VENDIDA ====================\n")
 
+# x = preço promocional (R$/kg) | y = quantidade vendida (kg) | n = 12 semanas
+n_e5 <- length(preco_frango)
+
+# Modelo de regressão linear simples (ajustado aqui para reutilizar a reta no gráfico do item (a))
+modelo_e5 <- lm(qtd_frango ~ preco_frango)
+
+# ------------------------------------------------------------------------------
+# (a) Diagrama de dispersão com a reta ajustada
+# ------------------------------------------------------------------------------
+png(filename = "graficos/etapa5_dispersao_frango.png", width = 800, height = 550, res = 120)
+plot(
+  x = preco_frango,
+  y = qtd_frango,
+  main = "Preço Promocional do Frango vs. Quantidade Vendida (Loja Centro)",
+  xlab = "Preço do frango congelado (R$/kg)",
+  ylab = "Quantidade vendida (kg)",
+  pch = 19,
+  col = "#4C9BE8",
+  las = 1,
+  cex.main = 0.95
+)
+abline(modelo_e5, col = "#E8834C", lwd = 2)
+grid(col = "lightgray", lty = "dotted")
+legend(
+  "topright",
+  legend = c("Semanas observadas", "Reta de regressão ajustada"),
+  pch = c(19, NA), lty = c(NA, 1), lwd = c(NA, 2),
+  col = c("#4C9BE8", "#E8834C"),
+  bty = "n", cex = 0.8
+)
+invisible(dev.off())
+
+cat("\n--- Etapa 5(a): Diagrama de Dispersão ---\n")
+cat("Gráfico salvo em: graficos/etapa5_dispersao_frango.png\n")
+cat("Descrição: os pontos se distribuem em torno de uma reta (forma LINEAR), com a quantidade\n")
+cat("vendida diminuindo à medida que o preço aumenta (sentido NEGATIVO/decrescente) e pouca\n")
+cat("dispersão em torno da reta (intensidade FORTE; ver coeficiente de correlação no item (b)).\n")
+
+# ------------------------------------------------------------------------------
 # (b) Coeficiente de correlação linear de Pearson e classificação
+# Escala adotada para |r|: 0 nula; (0; 0,3) fraca; [0,3; 0,6) moderada;
+# [0,6; 0,9) forte; [0,9; 1) muito forte; 1 perfeita
+# ------------------------------------------------------------------------------
+r_e5 <- cor(preco_frango, qtd_frango)
 
+classificar_correlacao <- function(r) {
+  r_abs <- abs(r)
+  intensidade <- if (r_abs == 0) {
+    "nula"
+  } else if (r_abs < 0.3) {
+    "fraca"
+  } else if (r_abs < 0.6) {
+    "moderada"
+  } else if (r_abs < 0.9) {
+    "forte"
+  } else if (r_abs < 1) {
+    "muito forte"
+  } else {
+    "perfeita"
+  }
+  sentido <- if (r > 0) "positiva" else if (r < 0) "negativa" else ""
+  trimws(paste("correlação linear", intensidade, sentido))
+}
+
+cat("\n--- Etapa 5(b): Coeficiente de Correlação Linear de Pearson ---\n")
+cat(sprintf("r = %.4f\n", r_e5))
+cat(sprintf("Classificação: %s\n", classificar_correlacao(r_e5)))
+
+# ------------------------------------------------------------------------------
 # (c) Regressão linear simples y_hat = a_hat * x + b_hat
+# No R: coeficiente "preco_frango" = a_hat (inclinação); "(Intercept)" = b_hat (intercepto)
+# ------------------------------------------------------------------------------
+resumo_modelo_e5 <- summary(modelo_e5)
+b_hat_e5 <- unname(coef(modelo_e5)["(Intercept)"])
+a_hat_e5 <- unname(coef(modelo_e5)["preco_frango"])
 
-# (d) R^2, tabela ANOVA (SQR, SQE, SQT) e estimativa de sigma^2
+cat("\n--- Etapa 5(c): Modelo de Regressão Linear Simples ---\n")
+print(resumo_modelo_e5)
+cat(sprintf("a_hat (inclinação, linha 'preco_frango'):  %.4f\n", a_hat_e5))
+cat(sprintf("b_hat (intercepto, linha '(Intercept)'):   %.4f\n", b_hat_e5))
+cat(sprintf("Reta ajustada: y_hat = %.4f * x + %.4f\n", a_hat_e5, b_hat_e5))
+cat(sprintf(
+  "Interpretação de a_hat: a cada aumento de R$ 1,00 no preço do quilo do frango, a quantidade\nvendida semanal %s, em média, cerca de %.2f kg (e, a cada R$ 0,10, cerca de %.2f kg).\n",
+  ifelse(a_hat_e5 < 0, "diminui", "aumenta"), abs(a_hat_e5), abs(a_hat_e5) / 10
+))
 
-# (e) Testes t para H0: a = 0 e H0: b = 0
+# ------------------------------------------------------------------------------
+# (d) Coeficiente de determinação (R^2) e tabela ANOVA
+# SQT = SQR + SQE ; sigma^2_hat = QME = SQE / (n - 2)
+# ------------------------------------------------------------------------------
+r2_e5 <- resumo_modelo_e5$r.squared
+anova_e5 <- anova(modelo_e5)
 
+sqr_e5 <- anova_e5["preco_frango", "Sum Sq"]  # Soma de quadrados da regressão
+sqe_e5 <- anova_e5["Residuals", "Sum Sq"]     # Soma de quadrados dos erros (resíduos)
+sqt_e5 <- sqr_e5 + sqe_e5                     # Soma de quadrados total
+sigma2_hat_e5 <- sqe_e5 / (n_e5 - 2)
+
+cat("\n--- Etapa 5(d): R^2 e Tabela ANOVA ---\n")
+print(anova_e5)
+cat(sprintf("SQR (regressão, linha 'preco_frango'): %.4f\n", sqr_e5))
+cat(sprintf("SQE (erro, linha 'Residuals'):         %.4f\n", sqe_e5))
+cat(sprintf("SQT = SQR + SQE:                       %.4f\n", sqt_e5))
+cat(sprintf("Conferência SQT = sum((y - y_barra)^2): %.4f\n", sum((qtd_frango - mean(qtd_frango))^2)))
+cat(sprintf("sigma^2_hat = SQE / (n - 2) = %.4f / %d = %.4f\n", sqe_e5, n_e5 - 2, sigma2_hat_e5))
+cat(sprintf("R^2 = SQR / SQT = %.4f (conferência: r^2 = %.4f)\n", r2_e5, r_e5^2))
+cat(sprintf(
+  "Interpretação: cerca de %.2f%% da variabilidade da quantidade vendida de frango é explicada\npela relação linear com o preço promocional; os %.2f%% restantes devem-se a outros fatores.\n",
+  100 * r2_e5, 100 * (1 - r2_e5)
+))
+
+# ------------------------------------------------------------------------------
+# (e) Testes t para os parâmetros do modelo (bilaterais, gl = n - 2)
+# Inclinação:  H0: a = 0  vs.  H1: a != 0
+# Intercepto:  H0: b = 0  vs.  H1: b != 0
+# ------------------------------------------------------------------------------
+coefs_e5 <- resumo_modelo_e5$coefficients
+gl_e5 <- n_e5 - 2
+t_crit_e5 <- qt(1 - alpha / 2, df = gl_e5)
+
+testes_t_e5 <- data.frame(
+  Parametro = c("a (inclinação)", "b (intercepto)"),
+  H0 = c("a = 0", "b = 0"),
+  H1 = c("a != 0", "b != 0"),
+  Estimativa = coefs_e5[c("preco_frango", "(Intercept)"), "Estimate"],
+  Erro_Padrao = coefs_e5[c("preco_frango", "(Intercept)"), "Std. Error"],
+  t_obs = coefs_e5[c("preco_frango", "(Intercept)"), "t value"],
+  Valor_p = coefs_e5[c("preco_frango", "(Intercept)"), "Pr(>|t|)"]
+)
+testes_t_e5$Decisao <- ifelse(abs(testes_t_e5$t_obs) > t_crit_e5, "Rejeita H0", "Não rejeita H0")
+
+cat("\n--- Etapa 5(e): Testes t para os parâmetros a e b ---\n")
+print(testes_t_e5, row.names = FALSE)
+cat(sprintf(
+  "Valor crítico bilateral (+/- t_crit, gl = %d, alpha = %.2f): +/- %.4f\n",
+  gl_e5, alpha, t_crit_e5
+))
+cat(sprintf(
+  "Conclusão (a): %s -> %s\n", testes_t_e5$Decisao[1],
+  ifelse(testes_t_e5$Decisao[1] == "Rejeita H0",
+         "o preço tem efeito linear significativo sobre a quantidade vendida.",
+         "não há evidência de efeito linear do preço sobre a quantidade vendida.")
+))
+cat(sprintf(
+  "Conclusão (b): %s -> %s\n", testes_t_e5$Decisao[2],
+  ifelse(testes_t_e5$Decisao[2] == "Rejeita H0",
+         "o intercepto é significativamente diferente de zero.",
+         "não há evidência de que o intercepto seja diferente de zero.")
+))
+
+# ------------------------------------------------------------------------------
 # (f) Estimativa da quantidade média vendida para preço = R$ 12,00/kg
+# ------------------------------------------------------------------------------
+y_hat_12_e5 <- unname(predict(modelo_e5, newdata = data.frame(preco_frango = 12)))
 
-# (g) Gráfico de resíduos vs. valores ajustados (salvar em graficos/) e homocedasticidade (S2)
+cat("\n--- Etapa 5(f): Previsão Pontual para R$ 12,00/kg ---\n")
+cat(sprintf(
+  "y_hat(12) = %.4f * 12 + %.4f = %.2f kg\n", a_hat_e5, b_hat_e5, y_hat_12_e5
+))
+cat(sprintf(
+  "Estima-se que, em uma semana com preço de R$ 12,00/kg, sejam vendidos em média cerca de %.2f kg.\n",
+  y_hat_12_e5
+))
 
+# ------------------------------------------------------------------------------
+# (g) Resíduos vs. valores ajustados e pressuposto de homocedasticidade (S2)
+# ------------------------------------------------------------------------------
+ajustados_e5 <- fitted(modelo_e5)
+residuos_e5 <- residuals(modelo_e5)
+
+png(filename = "graficos/etapa5_residuos.png", width = 800, height = 550, res = 120)
+plot(
+  x = ajustados_e5,
+  y = residuos_e5,
+  main = "Resíduos vs. Valores Ajustados - Regressão do Frango",
+  xlab = "Valores ajustados (kg)",
+  ylab = "Resíduos (kg)",
+  pch = 19,
+  col = "#4C9BE8",
+  las = 1
+)
+abline(h = 0, col = "#E8834C", lwd = 2, lty = "dashed")
+grid(col = "lightgray", lty = "dotted")
+invisible(dev.off())
+
+cat("\n--- Etapa 5(g): Análise de Resíduos (Homocedasticidade - S2) ---\n")
+cat("Gráfico salvo em: graficos/etapa5_residuos.png\n")
+print(data.frame(
+  Semana = frango$semana,
+  Preco = preco_frango,
+  Observado = qtd_frango,
+  Ajustado = round(ajustados_e5, 2),
+  Residuo = round(residuos_e5, 2)
+), row.names = FALSE)
+cat(sprintf(
+  "Amplitude dos resíduos: [%.2f ; %.2f] kg | desvio padrão residual (sigma_hat): %.2f kg\n",
+  min(residuos_e5), max(residuos_e5), sqrt(sigma2_hat_e5)
+))
+cat("Avaliação descritiva: os resíduos se distribuem aleatoriamente em torno de zero, sem padrão\n")
+cat("sistemático (curvatura) e sem formato de funil (a dispersão não cresce nem diminui com os\n")
+cat("valores ajustados). Assim, não há indícios de violação do pressuposto de homocedasticidade\n")
+cat("(S2), ressalvando-se que, com apenas 12 observações, a avaliação gráfica é limitada.\n")
+
+# ------------------------------------------------------------------------------
 # (h) Discussão sobre extrapolação para preço = R$ 20,00/kg
+# ------------------------------------------------------------------------------
+y_hat_20_e5 <- unname(predict(modelo_e5, newdata = data.frame(preco_frango = 20)))
+
+cat("\n--- Etapa 5(h): Extrapolação para R$ 20,00/kg ---\n")
+cat(sprintf(
+  "Faixa de preços observada: R$ %.2f a R$ %.2f por kg.\n", min(preco_frango), max(preco_frango)
+))
+cat(sprintf(
+  "Valor que o modelo forneceria para R$ 20,00/kg: y_hat(20) = %.2f kg (apenas ilustrativo).\n",
+  y_hat_20_e5
+))
+cat("Discussão: R$ 20,00/kg está muito acima do maior preço observado (R$ 13,90), configurando\n")
+cat("EXTRAPOLAÇÃO. O modelo só foi validado dentro da faixa de R$ 9,90 a R$ 13,90; nada garante\n")
+cat("que a relação continue linear fora dela (a demanda pode cair de forma não linear, clientes\n")
+cat("podem migrar para concorrentes ou substitutos, e a reta pode levar a valores irreais).\n")
+cat("Portanto, o modelo NÃO é adequado para estimar a quantidade vendida a R$ 20,00/kg; essa\n")
+cat("previsão não deve embasar decisões gerenciais sem coleta de dados nessa faixa de preço.\n")

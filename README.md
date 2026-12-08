@@ -36,14 +36,16 @@ Todas as análises adotam o nível de significância padrão de **$\alpha = 0,05
 ├── Docs/
 │   └── estudo_caso_R (1).pdf         # Enunciado oficial do estudo de caso
 ├── graficos/
-│   └── etapa2_boxplot_fila.png       # Boxplots do tempo de espera na fila (Etapa 2)
+│   ├── etapa2_boxplot_fila.png       # Boxplots do tempo de espera na fila (Etapa 2)
+│   ├── etapa5_dispersao_frango.png   # Dispersão preço vs. quantidade com reta ajustada (Etapa 5)
+│   └── etapa5_residuos.png           # Resíduos vs. valores ajustados (Etapa 5)
 ├── dados_estudo_caso.R               # Base de dados estruturada das 5 etapas
 ├── analise_serra_verde.R             # Script principal comentado com os testes e gráficos
 ├── .gitignore                        # Arquivos temporários do R/RStudio/VS Code ignorados
 └── README.md                         # Documentação do projeto
 ```
 
-> Os gráficos da Etapa 5 (`etapa5_dispersao_frango.png` e `etapa5_residuos.png`) e o `relatorio_final.pdf` serão adicionados conforme a conclusão das etapas restantes.
+> O `relatorio_final.pdf` será adicionado ao final do estudo.
 
 ---
 
