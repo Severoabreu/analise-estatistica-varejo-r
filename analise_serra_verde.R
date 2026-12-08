@@ -289,9 +289,102 @@ cat(sprintf(
 # ==============================================================================
 # ETAPA 4 - Teste A/B do programa de fidelidade
 # ==============================================================================
-# (a) Proporções amostrais e verificação das condições da aproximação normal
+cat("\n==================== ETAPA 4: TESTE A/B DO PROGRAMA DE FIDELIDADE ====================\n")
 
-# (b) Teste Z para duas proporções sem correção de continuidade (H1: p_A > p_B)
+# ------------------------------------------------------------------------------
+# (a) Proporções amostrais e verificação das condições da aproximação normal
+# Abordagem A: convite verbal pelo operador de caixa
+# Abordagem B: entrega de folheto explicativo
+# ------------------------------------------------------------------------------
+p_hat_A <- adesoes_A / n_A
+p_hat_B <- adesoes_B / n_B
+
+# Proporção combinada (pooled), usada na estatística Z sob H0: p_A = p_B
+p_hat_comb <- (adesoes_A + adesoes_B) / (n_A + n_B)
+
+resumo_etapa4 <- data.frame(
+  Abordagem = c("A (convite verbal)", "B (folheto)"),
+  n = c(n_A, n_B),
+  Adesoes = c(adesoes_A, adesoes_B),
+  Proporcao = c(p_hat_A, p_hat_B)
+)
+cat("\n--- Etapa 4(a): Proporções Amostrais de Adesão ---\n")
+print(resumo_etapa4, row.names = FALSE)
+cat(sprintf("Proporção combinada (p_hat = (x_A + x_B) / (n_A + n_B)): %.4f\n", p_hat_comb))
+
+# Condições de validade da aproximação normal: n*p >= 5 e n*(1 - p) >= 5
+# (verificadas com as proporções amostrais e com a proporção combinada)
+condicoes_e4 <- data.frame(
+  Condicao = c(
+    "n_A * p_hat_A", "n_A * (1 - p_hat_A)",
+    "n_B * p_hat_B", "n_B * (1 - p_hat_B)",
+    "n_A * p_hat", "n_A * (1 - p_hat)",
+    "n_B * p_hat", "n_B * (1 - p_hat)"
+  ),
+  Valor = c(
+    n_A * p_hat_A, n_A * (1 - p_hat_A),
+    n_B * p_hat_B, n_B * (1 - p_hat_B),
+    n_A * p_hat_comb, n_A * (1 - p_hat_comb),
+    n_B * p_hat_comb, n_B * (1 - p_hat_comb)
+  )
+)
+condicoes_e4$Atende_5 <- ifelse(condicoes_e4$Valor >= 5, "Sim", "Não")
+
+cat("\n--- Etapa 4(a): Condições da Aproximação Normal (>= 5) ---\n")
+print(condicoes_e4, row.names = FALSE)
+if (all(condicoes_e4$Valor >= 5)) {
+  cat("Todas as condições são atendidas: a aproximação normal é válida.\n")
+} else {
+  cat("ATENÇÃO: alguma condição não é atendida; a aproximação normal é questionável.\n")
+}
+
+# ------------------------------------------------------------------------------
+# (b) Teste Z para duas proporções SEM correção de continuidade
+# H0: p_A = p_B  (p_A - p_B = 0)
+# H1: p_A > p_B  (p_A - p_B > 0)  [unilateral à direita]
+# Estatística: Z = (p_hat_A - p_hat_B) / sqrt(p_hat * (1 - p_hat) * (1/n_A + 1/n_B))
+# ------------------------------------------------------------------------------
+cat("\n--- Etapa 4(b): Teste Z para duas proporções (sem correção de continuidade) ---\n")
+cat("H0: p_A = p_B\n")
+cat("H1: p_A > p_B  [unilateral à direita]\n")
+
+# Cálculo direto da estatística Z (conforme as notas de aula)
+erro_padrao_e4 <- sqrt(p_hat_comb * (1 - p_hat_comb) * (1 / n_A + 1 / n_B))
+z_obs_e4 <- (p_hat_A - p_hat_B) / erro_padrao_e4
+z_crit_e4 <- qnorm(1 - alpha)
+p_valor_e4 <- pnorm(z_obs_e4, lower.tail = FALSE)
+
+# Conferência com prop.test (correct = FALSE): X-squared = z_obs^2
+teste_prop_e4 <- prop.test(
+  x = c(adesoes_A, adesoes_B),
+  n = c(n_A, n_B),
+  alternative = "greater",
+  conf.level = 1 - alpha,
+  correct = FALSE
+)
+print(teste_prop_e4)
+
+cat(sprintf("Erro padrão (com p_hat combinada): %.4f\n", erro_padrao_e4))
+cat(sprintf("Estatística observada (z_obs): %.4f\n", z_obs_e4))
+cat(sprintf("Conferência: sqrt(X-squared do prop.test) = %.4f\n", sqrt(unname(teste_prop_e4$statistic))))
+cat(sprintf("Valor crítico (z_crit, unilateral à direita, alpha = %.2f): %.4f\n", alpha, z_crit_e4))
+cat(sprintf("Valor-p (cálculo direto): %.4f | Valor-p (prop.test): %.4f\n", p_valor_e4, teste_prop_e4$p.value))
+
+if (z_obs_e4 > z_crit_e4) {
+  cat(sprintf(
+    "Conclusão: z_obs = %.4f > z_crit = %.4f (valor-p = %.4f <= %.2f) -> Rejeita-se H0.\n",
+    z_obs_e4, z_crit_e4, p_valor_e4, alpha
+  ))
+  cat("Há evidência estatística, ao nível de 5%, de que a proporção de adesão ao programa de\n")
+  cat("fidelidade com o convite verbal (A) é superior à obtida com o folheto (B).\n")
+} else {
+  cat(sprintf(
+    "Conclusão: z_obs = %.4f <= z_crit = %.4f (valor-p = %.4f > %.2f) -> Não se rejeita H0.\n",
+    z_obs_e4, z_crit_e4, p_valor_e4, alpha
+  ))
+  cat("Não há evidência estatística, ao nível de 5%, de que a proporção de adesão com o convite\n")
+  cat("verbal (A) seja superior à obtida com o folheto (B).\n")
+}
 
 
 # ==============================================================================
